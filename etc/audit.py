@@ -43,8 +43,8 @@ def read_index():
     return index
 
 
-def check_list(index):
-    rules = [s for s in index['.gitignore'].splitlines() if s and not s.startswith('#')]
+def allowed_files(text):
+    rules = [s for s in text.splitlines() if s and not s.startswith('#')]
     require(rules and rules[0] == '*', 'A default deny rule is required.')
     files = set()
     for rule in rules[1:]:
@@ -52,6 +52,11 @@ def check_list(index):
                 '..' not in rule and '/./' not in rule, 'Only literal repository paths are allowed.')
         if not rule.endswith('/'):
             files.add(rule[2:])
+    return files
+
+
+def check_list(index):
+    files = allowed_files(index['.gitignore'])
     require(files == set(index), 'Index differs from allowlist: '+str(sorted(files ^ set(index))))
     require({name for name in index if name.startswith('docs/media/')} == MEDIA.keys(),
             'Unexpected or missing README media.')

@@ -52,13 +52,22 @@ with TemporaryDirectory() as work:
 
 def studio(work):
     from mechanics.simulation import EXE, compile_bench, native_manifest
-    paths = subprocess.check_output(['git', 'ls-files', '--', 'ink', 'web'], text=True).splitlines()
+    from .audit import allowed_files
+    # The source archive has no Git metadata. Use the same literal paths as the index audit.
+    approved = allowed_files(Path('.gitignore').read_text(encoding='utf-8'))
+    paths = [name for name in approved if name.startswith(('ink/', 'web/'))]
     paths += ['control/motion.c', 'control/motion.h', 'requirements-studio.txt']
     paths += ['mechanics/' + name for name in (
         'bench.c', 'plant.c', 'plant.h', 'simulation.py', 'support.py', 'contact.py',
         'pins.py', 'geometry.py', 'constraints.py', 'omega.py')]
-    files = {name: Path(name).read_bytes() for name in paths}
-    files['README.md'] = Path('docs/quickstart.md').read_bytes()
+    paths.append('docs/quickstart.md')
+    files = {}
+    for name in paths:
+        path = Path(name)
+        if name not in approved or path.resolve() != Path.cwd() / path:
+            raise ValueError(f'Unapproved source: {name}')
+        files[name] = path.read_bytes()
+    files['README.md'] = files.pop('docs/quickstart.md')
     exe = work / EXE.name
     compile_bench(exe)
     manifest = native_manifest(exe)

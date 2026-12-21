@@ -47,8 +47,15 @@ jobs:
       - name: Controller, layout, serial, browser and pixel tests
         if: runner.os == 'Linux'
         run: bash etc/verify-linux.sh
-      - name: Compile, archive and test an isolated extraction
-        run: python -m etc.package studio
+      - name: Build from a clean source archive and test the extracted application
+        shell: bash
+        run: |
+          mkdir -p out/source out/release
+          git archive --format=tar HEAD | tar -xf - -C out/source
+          cd out/source
+          export GIT_DIR=.git
+          python -m etc.package studio
+          cp out/release/InkRail-* ../release/
       - uses: actions/upload-artifact@v6
         with:
           name: dist-${{ runner.os }}

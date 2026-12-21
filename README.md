@@ -77,6 +77,6 @@ R1 基线按顺序运行 `python -m mechanics.review`、`python -m mechanics.pin
 ## 构建和发布
 
 - Linux 验收：激活上述虚拟环境后，准备 Node.js 24、Google Chrome 和中文字体，运行 `bash etc/verify-linux.sh`。包含单元测试、局部重绘、编辑器、播放器、教学文稿和逐像素比对。使用其他 Chromium 可设置 `BROWSER_BIN`。
-- 工作台：在目标系统运行 `python -m etc.package studio`。重新编译 C 台架，解压到空目录，确认界面资源齐全并重跑「山高水长」。预览和独立书写一致才生成 `out/release/` 下的归档。Linux 与 Windows 各自构建。
+- 工作台：在目标系统的仓库或解压后的源码根目录运行 `python -m etc.package studio`。构建只读取 `.gitignore` 白名单中的文件，无需 Git 元数据。重新编译 C 台架，解压到空目录，确认界面资源齐全并重跑「山高水长」。预览和独立书写一致才生成 `out/release/` 下的归档。Linux 与 Windows 各自构建。
 - 固件：在激活的 ESP-IDF 6.0.2 环境使用上面的 PowerShell 构建脚本，或在 Linux 运行 `IDF_TARGET=esp32s3 IDF_COMPONENT_MANAGER=0 idf.py -C board -B "$PWD/out/esp" build`。再执行 `python -m etc.package firmware`。压缩包包含引导程序、分区表、应用和对应烧录命令。适用 N16R8，烧录前请核对板型、[接线](docs/wired.md)和标定参数。
 - [GitHub Actions](.github/workflows/release.yml) 在主分支、拉取请求和手动运行时构建并保留测试通过的产物。正式发布从已审核的提交创建 `v` 开头的版本标签，例如 `git tag v1.0.0`、`git push origin v1.0.0`。只有推送版本标签且全部构建通过才创建 GitHub Release，上传两个平台包、固件包和 `SHA256SUMS`。Linux 可用 `sha256sum --ignore-missing -c SHA256SUMS`，Windows 用 `Get-FileHash` 核对下载文件。
