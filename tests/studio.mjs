@@ -1,6 +1,7 @@
 // Run against an isolated browser profile and a real local controller process.
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {tmpdir} from 'node:os';
 import {readFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -8,7 +9,8 @@ import {setTimeout as delay} from 'node:timers/promises';
 export async function studio(run, scale=1, serverModule='ink') {
   mkdirSync('out',{recursive:true});
   const profile = mkdtempSync(resolve('out/browser-'));
-  const tempPath=resolve('out');
+  // Chromium uses a Unix socket under TMPDIR. A nested release path can exceed its length limit.
+  const tempPath=process.platform==='win32' ? resolve('out') : tmpdir();
   const env={...process.env,TMP:tempPath,TEMP:tempPath,TMPDIR:tempPath};
   const executable = process.env.BROWSER_BIN || (process.platform==='win32' ?
     join(process.env['ProgramFiles(x86)'],'Microsoft','Edge','Application','msedge.exe') : 'google-chrome');

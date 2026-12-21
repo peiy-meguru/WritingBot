@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -50,7 +51,7 @@ with TemporaryDirectory() as work:
 '''
 
 
-def studio(work):
+def studio(work, browser=False):
     from mechanics.simulation import EXE, compile_bench, native_manifest
     from .audit import allowed_files
     # The source archive has no Git metadata. Use the same literal paths as the index audit.
@@ -84,7 +85,16 @@ def studio(work):
         with tarfile.open(path) as src:
             src.extractall(work, filter='data')
     # -E ignores inherited Python paths; only the extracted app and installed wheels can load.
-    subprocess.run([sys.executable, '-E', '-X', 'utf8', '-c', SMOKE], cwd=work/'InkRail', check=True)
+    app = work / 'InkRail'
+    subprocess.run([sys.executable, '-E', '-X', 'utf8', '-c', SMOKE], cwd=app, check=True)
+    if browser:
+        # Only the test driver stays in the source tree. Launch the server from the delivery.
+        env = dict(os.environ, PYTHONNOUSERSITE='1')
+        env.pop('PYTHONPATH', None)
+        subprocess.run(['node', Path('tests/browser.mjs').resolve(), sys.executable],
+                       cwd=app, env=env, check=True)
+        if (app / 'out/native').exists():
+            raise RuntimeError('Browser test rebuilt the bundled controller')
     return path
 
 
@@ -125,10 +135,13 @@ def firmware(work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('target', choices=['studio', 'firmware'])
-    target = parser.parse_args().target
+    parser.add_argument('--browser', action='store_true', help='verify the extracted studio in Chromium')
+    args = parser.parse_args()
+    if args.browser and args.target != 'studio':
+        parser.error('--browser requires studio')
     DEST.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=DEST) as tmp:
-        built = {'studio': studio, 'firmware': firmware}[target](Path(tmp))
+        built = studio(Path(tmp), args.browser) if args.target == 'studio' else firmware(Path(tmp))
         path = built.replace(DEST / built.name)
         print(sha256(path.read_bytes()).hexdigest(), path)
 

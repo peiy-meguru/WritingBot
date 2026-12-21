@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import {setTimeout as delay} from 'node:timers/promises';
+import {existsSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {studio} from './studio.mjs';
 
-await studio(async ({startWriting,navigate, viewport, call, evaluate, until, screenshot, errors})=>{
+await studio(async ({profile,startWriting,navigate, viewport, call, evaluate, until, screenshot, errors})=>{
   await navigate(1360,850);
   await screenshot('desktop');
   assert.equal(await evaluate(`document.querySelector('#settings').open`),false);
@@ -33,6 +35,11 @@ await studio(async ({startWriting,navigate, viewport, call, evaluate, until, scr
       deviation:current.state.result.deviation};})()`);
   console.log('A4 (6,237,000 pixels)',result);
   assert.ok(result.comparison.verified && result.ink>5000 && result.changed===0);
+  const download=join(profile,'inkrail-1.png');
+  for(let i=0;i<200 && !existsSync(download);i++) await delay(25);
+  const saved=await fetch(await evaluate(`$('save').href`));
+  assert.ok(saved.ok && readFileSync(download).equals(Buffer.from(await saved.arrayBuffer())),
+    'The automatic PNG download must match the completed page');
   assert.equal(await evaluate(`(async()=>{
     if(!canvas.offsetWidth || getComputedStyle(canvas).opacity!=='1' ||
        '/api/'+shown!==$('save').pathname) return false;

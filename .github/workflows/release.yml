@@ -31,7 +31,6 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-studio.txt
       - uses: actions/setup-node@v6
-        if: runner.os == 'Linux'
         with:
           node-version: '24'
       - name: Linux fonts and browser
@@ -54,7 +53,7 @@ jobs:
           git archive --format=tar HEAD | tar -xf - -C out/source
           cd out/source
           export GIT_DIR=.git
-          python -m etc.package studio
+          python -m etc.package studio --browser
           cp out/release/InkRail-* ../release/
       - uses: actions/upload-artifact@v6
         with:
