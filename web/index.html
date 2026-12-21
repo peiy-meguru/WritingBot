@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>墨轨 · 写字工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/repaint.js"></script>
+  <script defer src="/grid.js"></script>
+  <script defer src="/document.js"></script>
+  <script defer src="/library.js"></script>
+  <script defer src="/workspace.js"></script>
+  <script defer src="/insertion.js"></script>
+  <script defer src="/drawing.js"></script>
+  <script defer src="/objects.js"></script>
+  <script defer src="/history.js"></script>
+  <script defer src="/rotation.js"></script>
+  <script defer src="/selection.js"></script>
+  <script defer src="/gestures.js"></script>
+  <script defer src="/inspector.js"></script>
+  <script defer src="/editor.js"></script>
+  <link rel="stylesheet" href="/player.css">
+  <script defer src="/machine.js"></script>
+  <script defer src="/player.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 36 36" width="35" height="35" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="currentColor"/><g fill="none" stroke="white" stroke-linecap="round" stroke-width="2"><path d="M10 24Q16 12 23 10L26 13Q22 20 10 24ZM10 24L19 16"/><path d="M15 27Q21 24 27 26"/></g></svg>
+      墨轨 <span>InkRail</span>
+    </div>
+    <nav aria-label="文件与历史">
+      <button id="files">文件</button><button id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销" disabled></button><button id="redo" title="重做 (Ctrl+Y)" aria-label="重做" disabled></button>
+    </nav>
+    <div class="spacer"></div><button id="resumeJob" hidden>返回书写</button>
+    <button class="local" id="machineStatus">连接后端…</button>
+    <button id="queue">任务 <b id="count">0</b></button>
+    <button id="write" class="primary" disabled>模拟书写 <span>→</span></button>
+  </header>
+  <nav id="ribbon" aria-label="编辑工具">
+    <div class="tools">
+    <div id="modes"><button id="single" aria-pressed="true">单张</button><button id="document" aria-pressed="false">文稿</button></div>
+    <button id="examples">模板库</button><i></i>
+    <button id="openText">编辑文字</button>
+    <div id="docTools" hidden><button id="paperSetup">纸张</button><button id="insert">插入</button><button id="locate">套写</button></div>
+    </div>
+    <div class="tools">
+    <button id="tableTool" title="插入浮动表格">表格</button><button id="chartTool" title="插入图表或流程图">图表</button>
+    <button id="imageTool" title="从图片提取轮廓或排线">图片绘制</button><button id="svgTool" title="按 SVG 矢量路径绘制">SVG 绘制</button>
+    <i></i><button id="pointer" aria-pressed="true">选择</button>
+    <button data-tool="填空" id="textbox">文本框</button><button data-tool="线" id="lineTool">直线</button><button data-tool="框" id="rectTool">矩形</button><button data-tool="圆" id="circleTool">圆</button><button data-tool="手绘" id="drawTool">手绘</button>
+    </div>
+  </nav>
+  <main>
+    <aside id="leftSide" aria-label="机器设置">
+      <div class="line"><h2>机器设置</h2><button class="fold" aria-label="折叠机器设置" id="hideLeft">‹</button></div>
+      <section class="device"><strong id="machineName">模拟机 · A4</strong><small id="backendState">等待本机服务</small><button id="connection">连接与校准</button></section>
+      <section id="calibration">
+        <h3>整纸补偿 <span>mm</span></h3>
+        <div class="pair"><label>X 偏移<input type="number" id="offsetX" min="-20" max="20" step="0.1" value="0" required></label><label>Y 偏移<input type="number" id="offsetY" min="-20" max="20" step="0.1" value="0" required></label></div>
+        <small>左上角为原点，向右、向下为正。正向阅读时测量。</small>
+        <button id="zero">偏移归零</button>
+      </section>
+      <details id="plant"><summary>仿真工况</summary>
+        <label>X 轴阻力 · N<input id="drag" type="number" min="0.5" max="1.2" value="0.86" step="0.01" required></label>
+        <label>驱动力倍率<input id="power" type="number" min="0.85" max="1.1" value="1" step="0.01" required></label>
+        <label>纸面起伏倍率<input id="wave" type="number" min="0" max="2" value="1" step="0.01" required></label>
+        <label>时钟偏差 · ppm<input id="ppm" type="number" min="-150" max="150" value="40" step="1" required></label>
+        <button id="nominal">恢复标准工况</button>
+      </details>
+    </aside>
+    <section class="workspace" aria-label="书写结果编辑区">
+      <div id="desk"><div id="mat"><div id="paper">
+        <canvas id="sheet" width="2970" height="2100" aria-label="A4 模拟笔迹"></canvas>
+        <canvas id="draftInk" hidden aria-hidden="true"></canvas>
+        <canvas id="liveInk" hidden aria-hidden="true"></canvas>
+        <canvas id="guides" hidden aria-hidden="true"></canvas>
+        <div id="layer" tabindex="0" aria-label="纸面对象，方向键微调，回车编辑"></div>
+        <canvas id="horizontal" aria-hidden="true"></canvas><canvas id="vertical" aria-hidden="true"></canvas>
+      </div></div></div>
+      <div id="hint">点选笔迹编辑 · 拖动定位</div>
+    </section>
+    <aside id="rightSide" aria-label="视图和核对">
+      <div class="line"><h2>视图与辅助</h2><button class="fold" aria-label="折叠视图设置" id="hideRight">›</button></div>
+      <section>
+        <div class="line"><label for="magnify">缩放</label><button id="zoom" aria-pressed="false">放大</button></div>
+        <input type="range" id="magnify" min="50" max="350" step="5" value="100" aria-label="缩放比例">
+        <button class="check" id="rulers" aria-pressed="true">毫米标尺</button>
+        <button class="check" id="grid" aria-pressed="false">田字格</button>
+        <label>拖动吸附<select id="snap"><option value="0.1">0.1 mm</option><option value="0.5">0.5 mm</option><option value="1">1 mm</option><option value="5">5 mm</option><option value="10">10 mm</option></select></label>
+      </section>
+      <section><h3 id="title">纸面预览</h3><small id="stats"></small>
+        <div id="switch" hidden><button id="before" aria-pressed="false">物理预览</button><button id="after" aria-pressed="true">书写结果</button></div>
+        <div class="line" id="actions" hidden><button id="report" class="quiet">核对详情</button><a id="save" download="inkrail.png">导出 PNG ↓</a></div>
+        <button id="book" hidden>模拟整份文稿</button>
+      </section>
+    </aside>
+  </main>
+  <footer>
+    <button id="leftToggle" aria-label="机器设置" title="机器设置" aria-pressed="true"></button>
+    <span id="orientation">A4 横向</span>
+    <div id="pages" hidden><button id="previous" aria-label="上一页">←</button><span id="pageNo"></span><button id="next" aria-label="下一页">→</button></div>
+    <div id="message" role="status"></div><div class="spacer"></div><span id="coords"></span>
+    <button id="minus" aria-label="缩小">−</button><button id="percent" title="适合窗口">100%</button><button id="plus" aria-label="放大">＋</button>
+    <button id="rightToggle" aria-label="视图与辅助" title="视图与辅助" aria-pressed="true"></button>
+  </footer>
+  <section id="float" role="region" aria-labelledby="floatTitle" hidden>
+    <div id="grip"><strong id="floatTitle">编辑文字</strong><button id="dismiss" aria-label="收起编辑器">×</button></div>
+    <div class="scroll">
+      <div id="writer">
+      <section id="quick" hidden></section>
+      <form id="edit" autocomplete="off">
+        <div class="entry"><textarea aria-label="书写内容" id="text" name="text" placeholder="在这里输入想写的话…" spellcheck="false"></textarea>
+          <div class="line"><span id="length"></span><button type="button" class="quiet" id="clear">清空文字</button></div></div>
+        <fieldset id="singleSettings">
+        <div class="pair">
+          <label>字号 <span>mm</span><input type="number" name="size" min="10" max="48" required></label>
+          <label>笔压<select name="pressure"><option value="0">自然提按</option><option value="1">1 · 轻</option><option value="2">2</option><option value="3">3</option><option value="4">4 · 中</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8 · 重</option></select></label>
+        </div>
+        <details id="settings"><summary>字形与排版</summary>
+          <div class="pair">
+            <label>字形<select name="font"><option value="brush">手写优先</option><option value="serif">楷宋优先</option><option value="sans">黑体优先</option></select></label>
+            <label>书写方向<select name="direction"><option value="rows">横排</option><option value="columns">竖排 · 从右到左</option></select></label>
+            <label>行内对齐<select name="align"><option value="start">起始</option><option value="center">居中</option><option value="end">末端</option></select></label>
+            <label>整版位置<select name="anchor"><option value="start">靠前</option><option value="center">居中</option><option value="end">靠后</option></select></label>
+            <label>字距 · mm<input name="spacing" type="number" min="0" max="20" required></label>
+            <label>行距 · mm<input name="leading" type="number" min="0" max="32" required></label>
+            <label>页边距 · mm<input name="margin" type="number" min="0" max="50" required></label>
+            <label>手写变化<select name="jitter"><option value="0">规整</option><option value="1">轻微</option><option value="2">自然</option><option value="3">明显</option></select></label>
+          </div>
+          <input type="hidden" name="seed" value="7">
+          <div class="line"><button type="button" class="quiet" id="reset">恢复默认排版</button><button type="button" class="quiet" id="reroll">换一种变化</button></div>
+        </details>
+        </fieldset>
+      </form>
+      <div id="docHint" hidden><button class="quiet" id="syntax">查看排版说明</button><span id="ruleInfo"></span></div>
+      </div>
+      <div id="properties" hidden></div>
+      <small id="problem" role="alert"></small>
+    </div>
+  </section>
+  <dialog id="player" aria-labelledby="playName">
+    <div class="playBar">
+      <button id="playEdit">← 返回编辑</button><strong id="playName">书写</strong>
+      <span id="playPhase" role="status"></span><div class="spacer"></div>
+      <button id="playZoom" aria-pressed="false">放大</button>
+      <a id="playDownload" hidden download="inkrail.png">下载 PNG ↓</a>
+    </div>
+    <div id="stage"><canvas id="playSheet" tabindex="0" aria-label="点选笔迹，按 Shift 可多选"></canvas></div>
+    <div class="deck">
+      <div class="playBar">
+        <label for="strokeNo">第</label><input type="number" min="1" value="1" id="strokeNo" aria-label="选择笔迹编号">
+        <span id="strokeLabel">笔</span><button id="playSkip">跳过</button><button id="playReset">设为未写</button>
+        <button id="flagUndo">撤销标记</button><div class="spacer"></div>
+        <span class="key" id="pendingKey">待写</span><span class="key" id="doneKey">已写</span><span class="key" id="skipKey">跳过</span>
+      </div>
+      <div id="playTrack" role="progressbar" aria-label="书写进度" aria-valuemin="0"><div></div></div>
+      <div class="playBar"><button id="playStart" class="primary">▶ 开始</button>
+        <button id="playStop">■ 停止</button><strong id="playCount"></strong><div class="spacer"></div>
+        <span id="playHint"></span></div>
+      <div id="playError" role="alert"></div>
+    </div>
+  </dialog>
+  <dialog id="panel"><div class="line"><h2 id="heading"></h2><button id="close" aria-label="关闭">×</button></div>
+    <div id="contents"></div>
+  </dialog>
+  <input id="import" type="file" accept=".json,.txt,.csv,.tsv,.png,.jpg,.jpeg,.webp,.svg" hidden>
+</body>
+</html>

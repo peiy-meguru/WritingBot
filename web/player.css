@@ -1,0 +1,31 @@
+.device button{margin-top:10px;width:100%}
+.linkChoice button[aria-pressed=true]{color:#143f86;background:#e5efff;border-color:#7298d2}
+.linkFields{padding:2px 0 12px;border-bottom:1px solid var(--border)}
+.linkFields button{margin:8px 8px 0 0}
+.linkFields #connectUsb,.linkFields #connectBoard{background:var(--accent);color:white}
+.local.offline:before{background:#b44334}
+#panel[data-mode=machine] input{width:100%;margin:5px 0}
+#panel[data-mode=machine] [role=alert],#playError{color:#a42f24;font-size:14px}
+#player{inset:0;width:100%;height:100dvh;max-height:none;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:#eef2f8;overscroll-behavior:contain}
+#player[open]{display:grid;grid-template-rows:auto minmax(140px,1fr) auto}
+.playBar,.deck{background:#fff;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#player>.playBar{padding:12px 24px;border-bottom:1px solid var(--border)}
+#playName{font-size:17px;margin-left:10px}#playPhase{color:#164f9e;background:#eaf2ff;border-radius:5px;padding:4px 10px}
+#stage{overflow:auto;display:flex;padding:20px;min-width:0;min-height:0}
+#playSheet{margin:auto;display:block;background:white;box-shadow:0 2px 13px #20365525;cursor:crosshair;flex:none;max-width:none;touch-action:pan-x pan-y}
+.deck{flex-direction:column;align-items:stretch;padding:14px max(24px,calc((100vw - 1200px)/2));border-top:1px solid var(--border);gap:13px}
+#strokeNo{width:84px;height:35px;margin:0}#strokeLabel,#playHint{font-size:14px;color:var(--dim)}
+#playTrack{height:7px;background:#dce5ef;border-radius:5px;overflow:hidden}
+#playTrack div{height:100%;background:#176bba;transition:width .12s linear}
+#playCount{font-variant-numeric:tabular-nums}#playError:empty{display:none}
+#playStart{margin:0;min-width:100px;height:40px}#playStop{height:40px;color:#9a302b}
+.key{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.key:before{content:'';width:20px;height:4px;border-radius:3px;background:#007860}
+#pendingKey:before{background:linear-gradient(90deg,#2460c4 33%,#813eb6 33% 66%,#b13663 66%)}
+#skipKey:before{background:repeating-linear-gradient(90deg,#718197 0 4px,transparent 4px 7px)}
+@media(max-width:760px),(max-height:620px){
+  #player>.playBar,.deck{padding:8px 10px;gap:6px}.playBar{gap:6px}#playName{font-size:15px;margin:0}#stage{padding:8px}
+  #player button{padding:5px 8px}#playHint{width:100%}#strokeNo{width:66px}
+  #resumeJob:not([hidden])~#machineStatus{display:none}
+}
+@media(max-width:540px){header:has(#resumeJob:not([hidden])) .brand{display:none}#resumeJob{padding:5px}}
